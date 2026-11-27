@@ -512,6 +512,28 @@ offices rely on one supplier, mostly sole-source, for over half their spending.<
 <p class="fine">{esc(SC.CAVEAT)} The assistant can run the same scenario (its fifth tool).</p>
 </div></div>"""))
 
+    # alternatives backtest: every number is a reports/HEADLINE.md value (checked by tests/test_headline.py)
+    base = dict(x.rsplit(" ", 1) for x in hl["alt_hit5_baselines"].split(", "))
+    alt_rows = "".join(f"<tr><td>{lab}</td><td>{val}</td></tr>" for lab, val in (
+        ("The tool's list (first whoever already does this work here, then the biggest in that work)", hl["alt_hit5"]),
+        ("The biggest suppliers of that work nationally", base["national leaders"]),
+        ("Whoever this office already pays the most", base["office incumbents"]),
+        ("A random pick from the same candidates", base["random"])))
+    slides.append(("alt-backtest", f"""
+<h2>Does the "who else does this work" list hold up? I checked it against what offices actually did</h2>
+<p>When an office ended a supplier's contract, did its next award for the same work go to someone near the top of the
+tool's list? {hl['alt_events']} terminations from 2022 to 2024; {hl['alt_replaced']} were followed within a year by a new award
+for the same work to a different company. Each list was built only from data before the termination.</p>
+<table><tr><th>method</th><th>replacement in its top five</th></tr>{alt_rows}</table>
+<p><b>Result:</b> the tool's list beats every simple alternative, including the office's existing suppliers
+({hl['alt_gain_incumbents']}). The rules for "useful" were written down before scoring; the verdict: {hl['alt_verdict']}.</p>
+<p class="fine">A "replacement" is the office's next award for the same work, not proof that one company took over from
+another. Only {hl['alt_coverage']} of replacements had done that type of work before, so no list built from history can
+find the rest. Without the Navy office in Japan: {hl['alt_hit5_wo_cluster']}.</p>
+{details("Point-in-time rankings from FY2022 transactions; 95% intervals from a bootstrap over offices; protocol "
+         "<code>docs/alternatives_backtest_protocol.md</code>, report <code>reports/alternatives_backtest.md</code>, "
+         "<code>make alt-backtest</code>.")}"""))
+
     slides.append(("agent-eval", f"""
 <h2>Step 5: The AI assistant, and testing it fairly</h2>
 <p>You type a question. Claude can't search freely: it can only use five lookup tools (find a company by name, run one of
@@ -599,12 +621,15 @@ Real questions: still {', '.join(r['answerable_correct'] for r in hg_ch) if hg_c
 <pre>make install
 make data graph          # download (cached), match companies (+ realistic test), build the map
 make backtest            # contract changes + the "do flags predict trouble?" test + FY2026 scores
+make alt-backtest        # does the "who else does this work" list predict real replacements?
+make dq                  # data-quality gate (fails a refresh that should page someone)
 make challenge           # the harder question set (no AI cost)
 make eval-offline compare-offline guard-eval   # re-score the saved assistant runs (no AI cost)
 make test                # automatic checks
 make site                # this page
-make app                 # interactive demo</pre>
-<p>Total AI cost for everything above: <b>${spent:.2f}</b> (cap $10).
+make app                 # interactive demo
+make image airgap-check  # container built from the cached data; runs with networking disabled</pre>
+<p>Total AI cost for everything above: <b>${spent:.2f}</b> (cap $20).
 Built {datetime.now(UTC).strftime('%Y-%m-%d %H:%M')} UTC.</p>"""))
 
     body = "\n".join(f'<section class="slide" id="{sid}"><div class="inner">{content}</div></section>'

@@ -26,6 +26,7 @@ make install && make offline   # rebuild DuckDB, graph, backtest and the results
 open site/index.html           # the interview walkthrough (arrow keys move between sections)
 make app                       # Streamlit demo; only the "Ask the agent" tab needs ANTHROPIC_API_KEY in .env
 make test                      # regression gates
+make image && make airgap-check  # Docker image from the cached data; runs with --network none (needs Docker)
 ```
 
 > Portfolio project on public data (USAspending, SAM.gov, and a country-risk feed from a separate personal project;
@@ -45,6 +46,8 @@ make test                      # regression gates
 | Agent, v1 (101 questions) | Opus 87/88 answerable, 13/13 refusals, 0 fabricated IDs; Haiku 83/88, 83/88, 83/88 | [eval_report.md](reports/eval_report.md) |
 | Agent, challenge (44 + 16 traps, incl. 8 what-if questions) | Opus 44/44 and 15/16; Haiku 43/44, 44/44, 43/44 but traps 12/16, 12/16, 12/16; Haiku + guard traps 15/16, 16/16, 16/16; Opus with no tools 0/44 (declines, invents nothing). Haiku costs 1/52 of Opus per question | [comparison.md](reports/comparison.md) |
 | Trust | LLM judge validated on planted errors: 40/40 blatant, 30/30 subtle | [judge_validation_subtle.json](reports/judge_validation_subtle.json) |
+| Alternatives backtest | Does "who else does this work" predict who actually replaced a terminated supplier? 386 terminations FY2022-FY2024, 68.4% replaced within 12 months; point-in-time rankings, office-bootstrap CIs, protocol fixed before scoring. Replacement in the top five: tool 37.5% [28.8%, 45.1%] vs national leaders 9.1%, office incumbents 28.8%, random 2.0%; gain over incumbents +8.7 pts [+2.7, +15.1]. Verdict: useful | [alternatives_backtest.md](reports/alternatives_backtest.md) |
+| Deployment | Docker image built from the hashed cache, no key inside; `make airgap-check` runs it with `--network none` (every tab renders, zero outbound attempts); CI runs lint, tests, a 24-check data-quality gate (`make dq`) and the image on every push. `make mcp` serves the agent's five read-only tools over MCP (parity-tested) | [runbook](docs/runbook.md) |
 
 ## Architecture
 

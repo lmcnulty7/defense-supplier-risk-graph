@@ -725,7 +725,7 @@
   },
   {
     "key": "tests",
-    "text": "191 tests",
+    "text": "208 tests",
     "label": "pytest tests collected (`make test`)",
     "source": "pytest --collect-only",
     "section": "Trust and cost",

@@ -223,6 +223,18 @@ already do it for that office.</p>
 offices rely on one supplier, mostly sole-source, for over half their spending.</p>
 <p class="fine">An alternative here means a supplier doing the same type of work (same service code), not proof it could take over. The assistant can run the same scenario (its fifth tool).</p>
 </div></div></div></section>
+<section class="slide" id="alt-backtest"><div class="inner">
+<h2>Does the "who else does this work" list hold up? I checked it against what offices actually did</h2>
+<p>When an office ended a supplier's contract, did its next award for the same work go to someone near the top of the
+tool's list? 386 terminations from 2022 to 2024; 68.4% were followed within a year by a new award
+for the same work to a different company. Each list was built only from data before the termination.</p>
+<table><tr><th>method</th><th>replacement in its top five</th></tr><tr><td>The tool's list (first whoever already does this work here, then the biggest in that work)</td><td>37.5% [28.8%, 45.1%]</td></tr><tr><td>The biggest suppliers of that work nationally</td><td>9.1%</td></tr><tr><td>Whoever this office already pays the most</td><td>28.8%</td></tr><tr><td>A random pick from the same candidates</td><td>2.0%</td></tr></table>
+<p><b>Result:</b> the tool's list beats every simple alternative, including the office's existing suppliers
+(+8.7 pts [+2.7, +15.1]). The rules for "useful" were written down before scoring; the verdict: useful.</p>
+<p class="fine">A "replacement" is the office's next award for the same work, not proof that one company took over from
+another. Only 68.2% of replacements had done that type of work before, so no list built from history can
+find the rest. Without the Navy office in Japan: 35.4%.</p>
+<details><summary>Technical detail (for follow-up questions)</summary><div class="det">Point-in-time rankings from FY2022 transactions; 95% intervals from a bootstrap over offices; protocol <code>docs/alternatives_backtest_protocol.md</code>, report <code>reports/alternatives_backtest.md</code>, <code>make alt-backtest</code>.</div></details></div></section>
 <section class="slide" id="agent-eval"><div class="inner">
 <h2>Step 5: The AI assistant, and testing it fairly</h2>
 <p>You type a question. Claude can't search freely: it can only use five lookup tools (find a company by name, run one of
@@ -291,14 +303,17 @@ Real questions: still 44/44, 44/44, 44/44.</p>
 <pre>make install
 make data graph          # download (cached), match companies (+ realistic test), build the map
 make backtest            # contract changes + the "do flags predict trouble?" test + FY2026 scores
+make alt-backtest        # does the "who else does this work" list predict real replacements?
+make dq                  # data-quality gate (fails a refresh that should page someone)
 make challenge           # the harder question set (no AI cost)
 make eval-offline compare-offline guard-eval   # re-score the saved assistant runs (no AI cost)
 make test                # automatic checks
 make site                # this page
-make app                 # interactive demo</pre>
-<p>Total AI cost for everything above: <b>$16.74</b> (cap $10).
-Built 2026-11-27 09:22 UTC.</p></div></section>
-<div id="nav"><span id="pos">1</span> / 16</div>
+make app                 # interactive demo
+make image airgap-check  # container built from the cached data; runs with networking disabled</pre>
+<p>Total AI cost for everything above: <b>$16.74</b> (cap $20).
+Built 2026-11-27 09:52 UTC.</p></div></section>
+<div id="nav"><span id="pos">1</span> / 17</div>
 <script>
 const S=[...document.querySelectorAll('.slide')];
 function cur(){let b=0,d=1e9;S.forEach((s,i)=>{const t=Math.abs(s.getBoundingClientRect().top);if(t<d){d=t;b=i}});return b}

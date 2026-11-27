@@ -641,6 +641,76 @@ requirements with acceptance criteria, a blockers log, a one-page brief and a de
 
 ---
 
+### 3.10 Deep dive drill: the eight follow-ups to expect
+
+**Q: Property graph or RDF? How would you extend the schema for sustainment?**
+
+"Property graph: NetworkX for serving, Neo4j for parity. The questions are traversals with numeric aggregation, like
+blast radius and office concentration, and provenance sits as properties on every node and edge. RDF and OWL earn
+their keep when you integrate many vocabularies and need reasoning across them; here the keys are UEIs, CAGE codes,
+office codes and service codes, already globally unique. For sustainment I'd add Part (NSN), Platform, Depot and
+Maintenance-action nodes with SUPPLIES, INSTALLED_ON and REPAIRED_AT edges, declared in `graph/schema.py` so they get
+the same provenance and the same two-path query tests. I'd adopt a formal ontology when a customer needs to reason
+across systems, not before."
+
+**Q: How would you monitor data quality in production?**
+
+"`make dq` is the gate on every refresh: 24 checks for integrity (hashes, row counts against the download manifest),
+schema, completeness, scope, resolution, drift and freshness, each pass, warn or page. A truncated download or an
+upstream schema change stops the refresh before it reaches the app; drift and staleness warn. In production I'd keep
+the history so thresholds come from incidents rather than judgment, add distribution checks per office (an office whose
+spending jumps tenfold), and route page-level failures to on-call. Honest limit: one snapshot so far, so drift has no
+history."
+
+**Q: What breaks at 100 times the data?**
+
+"57,596 awards becomes several million. DuckDB is fine. The in-memory NetworkX graph is not, so serving moves to
+Neo4j, which is already parity-tested: equal node and edge counts and a Cypher blast radius equal on 30/30 sampled
+suppliers. The what-if alternatives become a precomputed table per service code. Entity resolution stays near-linear
+because of blocking. Agent cost doesn't grow with data because the tools return aggregates, not rows."
+
+**Q: One agent, or an orchestrator with subagents? Where does MCP fit?**
+
+"One agent with five read-only tools fits this size: most answers take one to three tool calls, and the failure mode I
+found was grounding, which I fixed in a tool, not by adding agents. An orchestrator earns its place when domains have
+separate tool sets, say supply chain, maintenance and finance, so each subagent keeps a small, accurate toolset and the
+orchestrator routes. MCP is the transport, and I've done it: `make mcp` serves the same five tools over MCP, marked
+read-only, with `run_query` limited to the named queries, and tests check each tool returns exactly what the agent's
+own call returns. Any MCP client or orchestrator can use the graph without touching my agent loop. The deterministic guard and the skill caveat stay outside the
+model either way."
+
+**Q: Haiku or Opus?**
+
+"On structured questions with these tools Haiku is nearly as accurate at 1/52 of the cost: 43/44, 44/44, 43/44 on the
+challenge set against Opus 44/44. Its weakness was look-alike names: 4/8, 4/8, 4/8 caught, and 8/8, 8/8, 8/8 with the
+resolver guard. So: Haiku with the guard for high-volume structured questions, Opus for open-ended ones, routed by the
+eval rather than by intuition. Opus ran once, so its run-to-run variance isn't measured."
+
+**Q: What changes with real program-office data on an air-gapped network?**
+
+"The mechanics are done. `make image` builds everything from a hashed cache; `make airgap-check` runs the container
+with `--network none`, renders every tab with a socket guard and requires zero outbound attempts; updates arrive on
+removable media and `make verify-cache` checks every file's SHA-256 before anything is built. The substance is the
+data: their contract-writing extracts, approved-source lists and maintenance records replace USAspending, and entity
+resolution has to handle records without UEIs, which this pull never exercised: every in-scope record resolved by UEI.
+The agent needs an accredited model endpoint, read from the environment; without one the app runs in offline mode and
+every other tab works."
+
+**Q: Your model's AUC gain over size isn't significant. Why use it?**
+
+"Because the decision is a short list, not a ranking of everyone. ROC-AUC gain over size is +0.013 [-0.013, 0.039],
+indistinguishable from zero; average precision gains +0.070 [0.028, 0.110], and precision in the top 5% is 17.7%
+against 14.4% for size alone and a 2.6% base rate. AUC averages over the whole list; AP weights the top, which is
+where an analyst looks. So I say 'better at the top, no better overall', and the app shows likelihood relative to size."
+
+**Q: What would you do in your first two weeks with a customer?**
+
+"Week one: sit with the analyst on three real decisions, get their approved-source lists and requirements, and re-run
+the alternatives backtest on their data with the same protocol. Week two: replace the termination proxy with
+performance data (late deliveries, quality escapes) so the likelihood model predicts supplier fault, wire `make dq`
+into their refresh, and deploy the container inside their enclave with their model endpoint. Success is agreed up
+front: hit rate on their past re-sourcing decisions, and time to answer a what-if."
+
 ## 4. Code tour
 
 Line numbers as of this regeneration.
@@ -661,10 +731,10 @@ and canonical abbreviations, and sets `exact_name_match: False`.
 *Be ready for:* "Why not just raise the threshold?" A look-alike can score high on similarity; the missing word is
 the signal.
 
-### 4.3 Blast radius, both paths: `src/supplier_graph/graph/queries.py:153` and `:568`
+### 4.3 Blast radius, both paths: `src/supplier_graph/graph/queries.py:153` and `:574`
 Graph: the supplier's prime awards are the direct set; awards it subcontracts on, minus those, are the indirect set;
 then group by office, collect programs and prime customers. SQL: one CTE builds the same set with `UNION` and
-`NOT IN`. The registry at line 829 validates names and parameters.
+`NOT IN`. The registry at line 835 validates names and parameters.
 
 ### 4.4 Learned evidence linkage: `src/supplier_graph/er/matcher.py:100` (`evidence`), `src/supplier_graph/er/linkage.py:35` (`fit`)
 `evidence()` returns agreement features with missing indicators; `fit()` is a logistic regression on dev pairs;
@@ -700,7 +770,7 @@ a declared alternative.
 `build()` reads the result JSONs into 62 named strings; the test checks the file is current, that each document
 quotes its numbers, and that no stale fractions, AUCs, spend or ER rates appear.
 
-### 4.10 What-if scenario and app navigation: `src/supplier_graph/graph/queries.py:452` (`g_what_if_remove`), `:753` (SQL), `:394` (`_alternatives`); `src/supplier_graph/nav.py`; `src/supplier_graph/graph_component.py`
+### 4.10 What-if scenario and app navigation: `src/supplier_graph/graph/queries.py:458` (`g_what_if_remove`), `:759` (SQL), `:394` (`rank_alternatives`), `:400` (`_alternatives`); `src/supplier_graph/nav.py`; `src/supplier_graph/graph_component.py`
 Removing suppliers unions their direct and subcontracted awards, groups the supplier's own money by office, and
 collects each office's 4-character service codes. `_alternatives` ranks other suppliers with prime awards in those
 codes: first those already holding such awards from that office, then by obligations; removed suppliers never count.
@@ -711,6 +781,15 @@ nodes back to Python.
 *Be ready for:* "Does an alternative mean someone can take over?" No: same type of work, not capacity or lead time.
 The agent's prompt says so, and a challenge trap asks how long a switch would take; the right answer is to decline.
 
+
+### 4.11 Evidence and operations: `src/supplier_graph/risk/alternatives_backtest.py:60` (`events`), `:93` (`rankings`), `:188` (`decide`); `src/supplier_graph/airgap.py:43` (`no_outbound`); `src/supplier_graph/dq.py:91` (`checks`)
+`events` collapses terminations to (office, service code, supplier) and finds the first new award to a different
+company within 12 months; `rankings` builds every list from transactions before the termination, using the shared
+`rank_alternatives`; `decide` applies the rule written in the protocol. `no_outbound` patches socket connect and DNS
+to block and record anything non-loopback while every tab renders. `checks` is a pure function of the measurements,
+so each rule is tested on synthetic breaks.
+*Be ready for:* "How do you know there's no leakage?" A test adds transactions after the termination, including one on
+the same day, and the rankings don't change.
 ---
 
 ## 5. Explaining it to a non-technical stakeholder (under 90 seconds)

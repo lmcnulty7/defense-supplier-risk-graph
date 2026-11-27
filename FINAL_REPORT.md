@@ -2,7 +2,18 @@
 
 ## Summary (2026-11-19)
 
-**Latest: a more useful app, and the agent re-evaluated.** Five additions, all read-only, offline and sourced from
+**Latest: Deep Dive preparation (2026-11-27).** Four workstreams, $0 of API spend. (1) An **alternatives backtest**
+with a protocol committed before scoring: when an office ended a supplier's contract, was the next award for the same
+work to someone on the tool's "who else does this work" list? 386 terminations FY2022-FY2024; 68.4% replaced within
+12 months; replacement in the top five: tool 37.5% [28.8%, 45.1%] vs national leaders 9.1%, office incumbents 28.8%,
+random 2.0%; gain over incumbents +8.7 pts [+2.7, +15.1]; verdict under the pre-registered rule: useful
+(`reports/alternatives_backtest.md`). (2) A **Docker image** built from the hashed cache with no key inside, and
+`make airgap-check`: run with `--network none`, every tab renders, zero outbound attempts. (3) **CI** on every push:
+lint, tests, a 24-check **data-quality gate** (`make dq`) and the image with the air-gap check. (4) A one-page
+**re-sourcing MILP** sketch (`docs/resourcing_milp.md`), deliberately not built. (5) An **MCP server** (`make mcp`)
+exposing the agent's five read-only tools, parity-tested against the agent's own calls.
+
+**Earlier: a more useful app, and the agent re-evaluated.** Five additions, all read-only, offline and sourced from
 the graph and DuckDB: an *Overview* landing tab (three headline facts, featured suppliers); *What if it fails?*
 (remove suppliers; offices, dollars and programs affected, and per office the alternative suppliers doing the same
 4-character service code, ranked by whether they already serve that office); an *Office view* (top suppliers, top
@@ -37,7 +48,7 @@ site and agent answers say why.
   and walkthrough are tested against it.
 * **Presentable:** one-screen README, a 2-minute demo script with exact clicks, a regenerated interview walkthrough,
   and a fresh clone that rebuilds every report offline with no API key (checked).
-* Spend: $16.74 of the $20 cap (raised from $10 by the owner on 2026-11-19; `BUDGET_USD=19.40` in `.env`). Tests: 191
+* Spend: $16.74 of the $20 cap (raised from $10 by the owner on 2026-11-19; `BUDGET_USD=19.40` in `.env`). Tests: 208
   tests (live-API tests skip without `RUN_LIVE=1`).
 
 *Portfolio project on public data; the customer persona is fictional; not used by, endorsed by, or built for the DoD
@@ -88,7 +99,7 @@ or any company.*
 | Judge | 40/40 blatant, 30/30 subtle planted errors |
 | Country-risk feed | schema 2.0.0, label escalated_next4w_ucdp; skill status `beats_base_rate`. As a likelihood input: not adopted: 0% point-in-time coverage. Feed-country exposure: AP -0.0004 [-0.0073, 0.0071], not adopted |
 | Anthropic spend | **$16.74**, under the $20 cap (raised from $10 on 2026-11-19) |
-| Tests | 191 tests |
+| Tests | 208 tests |
 
 ## What the results say
 

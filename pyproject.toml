@@ -25,7 +25,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5", "playwright>=1.49"]
+dev = ["pytest>=8", "ruff>=0.5", "playwright>=1.49", "mcp>=2.3,<3"]
+mcp = ["mcp>=2.3,<3"]  # optional: `make mcp` serves the agent's read-only tools over MCP
 
 [tool.setuptools.packages.find]
 where = ["src"]

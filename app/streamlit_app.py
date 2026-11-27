@@ -25,9 +25,11 @@ from supplier_graph.explain import (
     BACKTEST_URL,
     HOW_TO,
     MODEL_CARD_URL,
+    REPO_URL,
     TAGLINE,
     TITLE,
     about_md,
+    alternatives_evidence,
     caveats_md,
     evaluation_md,
     feed_line,
@@ -236,6 +238,9 @@ with tabs[nav.SCENARIO]:
                              selection_mode="single-row")
                 more = f"Largest {len(rows)} of {s['n_offices']:,} offices shown. " if s["n_offices"] > len(rows) else ""
                 st.caption(f"{more}Click a row to open the office. {SC.CAVEAT}")
+                ev = from_headline(alternatives_evidence)
+                if ev:
+                    st.caption(ev + " [Method](" + REPO_URL + "/reports/alternatives_backtest.md)")
 
 # ---------------------------------------------------------------- risk table
 with tabs[nav.RISK]:

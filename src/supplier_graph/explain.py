@@ -103,3 +103,12 @@ def overview_facts(h: dict[str, str]) -> list[tuple[str, str, str]]:
          f"Counting a supplier's contracts predicts next year's terminations better (ROC-AUC {h['auc_size']}) than the "
          f"flags do ({h['auc_flags']})."),
     ]
+
+
+# ---------------------------------------------------------------- alternatives backtest (What if it fails? evidence)
+def alternatives_evidence(h: dict[str, str]) -> str:
+    """One line under the scenario table: how the alternatives ranking did against real replacements."""
+    return (f"Backtest: when an office replaced a terminated supplier, the replacement was in this top five "
+            f"{h['alt_hit5']} of the time, against national leaders {h['alt_hit5_baselines'].split(', ')[0].split()[-1]}, "
+            f"office incumbents {h['alt_hit5_baselines'].split(', ')[1].split()[-1]} and random "
+            f"{h['alt_hit5_baselines'].split(', ')[2].split()[-1]}.")

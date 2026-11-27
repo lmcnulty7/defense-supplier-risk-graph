@@ -1,0 +1,318 @@
+{
+  "checked_at_utc": "2026-11-27T09:42:14.127830+00:00",
+  "measurements": {
+    "hash_problems": [],
+    "columns": {
+      "awards_scope": [
+        "award_id",
+        "piid",
+        "parent_piid",
+        "obligated",
+        "potential_value",
+        "base_action_date",
+        "latest_action_date",
+        "latest_action_fy",
+        "pop_end_date",
+        "sub_agency_code",
+        "sub_agency_name",
+        "office_code",
+        "office_name",
+        "recipient_uei",
+        "recipient_name",
+        "recipient_name_raw",
+        "cage_code",
+        "recipient_parent_uei",
+        "recipient_parent_name",
+        "recipient_country_code",
+        "recipient_address_line_1",
+        "recipient_city_name",
+        "recipient_state_code",
+        "recipient_zip_4_code",
+        "pop_country",
+        "pop_country_name",
+        "pop_city",
+        "pop_state",
+        "award_type",
+        "psc",
+        "psc_description",
+        "naics_code",
+        "naics_description",
+        "program_code",
+        "program_name",
+        "dod_claimant_program_code",
+        "dod_claimant_program_description",
+        "extent_competed_code",
+        "extent_competed",
+        "offers_received",
+        "is_sole_source",
+        "description",
+        "permalink",
+        "obl_pos",
+        "supplier_id",
+        "er_method"
+      ],
+      "subawards_scope": [
+        "subaward_id",
+        "prime_award_id",
+        "prime_award_piid",
+        "prime_awardee_uei",
+        "prime_awardee_name",
+        "office_code",
+        "subaward_number",
+        "subaward_sam_report_id",
+        "amount",
+        "action_date",
+        "action_fy",
+        "subawardee_uei",
+        "subawardee_name",
+        "subawardee_dba_name",
+        "subawardee_parent_uei",
+        "subawardee_parent_name",
+        "subawardee_country_code",
+        "subawardee_address_line_1",
+        "subawardee_city_name",
+        "subawardee_state_code",
+        "subawardee_zip_code",
+        "pop_country",
+        "pop_country_name",
+        "description",
+        "permalink",
+        "amt_pos",
+        "sub_supplier_id",
+        "er_method",
+        "prime_supplier_id",
+        "prime_office_code",
+        "prime_program_code"
+      ],
+      "transactions": [
+        "contract_transaction_unique_key",
+        "contract_award_unique_key",
+        "award_id_piid",
+        "modification_number",
+        "federal_action_obligation",
+        "action_date",
+        "action_date_fiscal_year",
+        "action_type_code",
+        "action_type",
+        "award_type_code",
+        "period_of_performance_start_date",
+        "period_of_performance_current_end_date",
+        "awarding_office_code",
+        "recipient_uei",
+        "recipient_parent_uei",
+        "recipient_name",
+        "primary_place_of_performance_country_code",
+        "product_or_service_code",
+        "extent_competed_code",
+        "number_of_offers_received",
+        "contracting_officers_determination_of_business_size_code",
+        "dod_acquisition_program_code",
+        "transaction_description"
+      ]
+    },
+    "rows": {
+      "awards": 57596,
+      "subawards": 35842,
+      "transactions": 187320
+    },
+    "manifest_rows": {
+      "awards": 57596,
+      "subawards": 35842,
+      "transactions": 187320
+    },
+    "awards": {
+      "n": 57596,
+      "duplicate_ids": 0,
+      "null_uei": 0.0,
+      "unresolved": 0.0,
+      "null_office": 0.0,
+      "null_psc": 0.0,
+      "null_pop_country": 0.06783457184526703,
+      "negative_obligations": 0,
+      "out_of_scope_psc": 0.0
+    },
+    "subawards": {
+      "n": 35156,
+      "unresolved": 0.0,
+      "orphans": 0,
+      "dropped_out_of_scope_share": 0.019139556944366976
+    },
+    "identifier_resolved_share": 1.0,
+    "transactions": {
+      "null_uei": 0.0,
+      "null_office": 0.0,
+      "null_psc": 0.0
+    },
+    "pulled_at_utc": "2026-11-18T08:59:37.116968+00:00"
+  },
+  "checks": [
+    {
+      "group": "integrity",
+      "name": "cached files match recorded SHA-256",
+      "value": 0,
+      "rule": "0 problems",
+      "level": "PASS"
+    },
+    {
+      "group": "integrity",
+      "name": "awards rows equal the download manifest",
+      "value": 57596,
+      "rule": "= 57,596",
+      "level": "PASS"
+    },
+    {
+      "group": "integrity",
+      "name": "subawards rows equal the download manifest",
+      "value": 35842,
+      "rule": "= 35,842",
+      "level": "PASS"
+    },
+    {
+      "group": "integrity",
+      "name": "transactions rows equal the download manifest",
+      "value": 187320,
+      "rule": "= 187,320",
+      "level": "PASS"
+    },
+    {
+      "group": "schema",
+      "name": "awards_scope has the required columns",
+      "value": "none missing",
+      "rule": "all present",
+      "level": "PASS"
+    },
+    {
+      "group": "schema",
+      "name": "subawards_scope has the required columns",
+      "value": "none missing",
+      "rule": "all present",
+      "level": "PASS"
+    },
+    {
+      "group": "schema",
+      "name": "transactions has the required columns",
+      "value": "none missing",
+      "rule": "all present",
+      "level": "PASS"
+    },
+    {
+      "group": "completeness",
+      "name": "awards: duplicate award IDs",
+      "value": 0,
+      "rule": "0",
+      "level": "PASS"
+    },
+    {
+      "group": "completeness",
+      "name": "awards: missing recipient UEI",
+      "value": 0.0,
+      "rule": "<= 1%",
+      "level": "PASS"
+    },
+    {
+      "group": "completeness",
+      "name": "awards: unresolved supplier",
+      "value": 0.0,
+      "rule": "<= 1%",
+      "level": "PASS"
+    },
+    {
+      "group": "completeness",
+      "name": "awards: missing awarding office",
+      "value": 0.0,
+      "rule": "<= 1%",
+      "level": "PASS"
+    },
+    {
+      "group": "completeness",
+      "name": "awards: missing service code",
+      "value": 0.0,
+      "rule": "<= 0%",
+      "level": "PASS"
+    },
+    {
+      "group": "completeness",
+      "name": "awards: missing place-of-performance country",
+      "value": 0.0678,
+      "rule": "<= 10%",
+      "level": "PASS"
+    },
+    {
+      "group": "completeness",
+      "name": "transactions: missing UEI",
+      "value": 0.0,
+      "rule": "<= 1%",
+      "level": "PASS"
+    },
+    {
+      "group": "completeness",
+      "name": "transactions: missing office",
+      "value": 0.0,
+      "rule": "<= 1%",
+      "level": "PASS"
+    },
+    {
+      "group": "completeness",
+      "name": "transactions: missing service code",
+      "value": 0.0,
+      "rule": "<= 1%",
+      "level": "PASS"
+    },
+    {
+      "group": "scope",
+      "name": "awards outside PSC category J",
+      "value": 0.0,
+      "rule": "0",
+      "level": "PASS"
+    },
+    {
+      "group": "scope",
+      "name": "awards with negative obligations after flooring",
+      "value": 0,
+      "rule": "0",
+      "level": "PASS"
+    },
+    {
+      "group": "scope",
+      "name": "subawards whose prime award is out of scope (dropped)",
+      "value": 0.0191,
+      "rule": "<= 5%",
+      "level": "PASS"
+    },
+    {
+      "group": "resolution",
+      "name": "subawards: unresolved supplier",
+      "value": 0.0,
+      "rule": "<= 5%",
+      "level": "PASS"
+    },
+    {
+      "group": "resolution",
+      "name": "subawards: prime award missing from the graph",
+      "value": 0,
+      "rule": "0",
+      "level": "PASS"
+    },
+    {
+      "group": "resolution",
+      "name": "records resolved by identifier (UEI or CAGE)",
+      "value": 1.0,
+      "rule": ">= 95%",
+      "level": "PASS"
+    },
+    {
+      "group": "drift",
+      "name": "identifier-resolved share vs previous refresh",
+      "value": "no baseline",
+      "rule": "first refresh",
+      "level": "PASS"
+    },
+    {
+      "group": "freshness",
+      "name": "days since the USAspending pull",
+      "value": 9,
+      "rule": "warn > 45, page > 120",
+      "level": "PASS"
+    }
+  ]
+}

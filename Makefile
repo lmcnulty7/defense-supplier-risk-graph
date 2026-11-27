@@ -5,7 +5,7 @@ PIP ?= .venv/bin/pip
 # .pth file, which Python 3.12 then skips; PYTHONPATH makes every target independent of that file.
 export PYTHONPATH := $(CURDIR)/src
 
-.PHONY: verify-cache image airgap-check alt-backtest partial-eval partial-offline offline headline feed-snapshot install pull pull-tx sam stage er data graph queries test test-all lint eval eval-offline judge-validate app neo4j-up neo4j-load clean-derived backtest challenge compare compare-offline guard-eval judge-validate-subtle site
+.PHONY: mcp dq verify-cache image airgap-check alt-backtest partial-eval partial-offline offline headline feed-snapshot install pull pull-tx sam stage er data graph queries test test-all lint eval eval-offline judge-validate app neo4j-up neo4j-load clean-derived backtest challenge compare compare-offline guard-eval judge-validate-subtle site
 
 BOOTSTRAP_PY ?= python3
 
@@ -40,6 +40,12 @@ pull-tx:            ## USAspending contract transactions FY2022-FY2025 for the r
 
 backtest: pull-tx   ## time-split backtest of disruption likelihood + FY2026 outlook (reports/risk_backtest.md)
 	$(PY) -m supplier_graph.risk.backtest
+
+mcp:                ## serve the agent's five read-only tools over MCP (stdio); needs pip install -e ".[mcp]"
+	$(PY) -m supplier_graph.mcp_server
+
+dq:                 ## data-quality gate on the current pull (reports/data_quality.md); fails on any page-level check
+	$(PY) -m supplier_graph.dq $(ARGS)
 
 verify-cache:       ## check every cached input against the SHA-256 recorded when it was pulled
 	$(PY) -m supplier_graph.ingest.verify_cache

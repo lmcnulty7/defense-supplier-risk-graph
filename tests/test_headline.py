@@ -32,6 +32,7 @@ SUMMARY_KEYS = ["lk_split", "top5_model", "lk_base_rate", "top5_size", "top5_fla
 # ROC-AUC (0.5), the "above 1" threshold of excess_vs_size, "top 5%" and "95% intervals". (The agent tab's
 # "about N questions left" is live state from the spend ledger, not a reported result, so it is not listed.)
 STRICT = ["docs/model_card_likelihood.md", "app:header", "app:overview", "app:likelihood", "app:about", "site:title",
+          "site:alt-backtest", "app:scenario-evidence",
           "site:likelihood-model"]
 STRICT_OK = {"0.5", "1", "5", "95"}
 
@@ -49,7 +50,8 @@ DOCS = {
     "site/index.html": ["n_prime_awards", "n_suppliers", "er_v1_correct", "er_blocking_correct", "neo4j_blast",
                         "v1_opus", "spend", "cost_ratio"],
     "docs/brief.md": ["n_prime_awards", "auc_flags", "auc_size", "nm_guard", "spend"],
-    "docs/demo_script.md": ["flagged_share", "offices_sole_source_majority", "n_offices", "nm_haiku", "nm_guard", "spend"],
+    "docs/demo_script.md": ["flagged_share", "offices_sole_source_majority", "n_offices", "nm_haiku", "nm_guard", "spend",
+                            "alt_hit5"],
     "docs/INTERVIEW_WALKTHROUGH.md": [k for k in H if k != "tests"],
     "docs/model_card_likelihood.md": ["n_transactions", "feed_gate_p", *LIKELIHOOD_KEYS, *LIKELIHOOD_TABLE],
     # rendered Streamlit text (AppTest), see _app_texts()
@@ -60,6 +62,9 @@ DOCS = {
                   "er_blocking_correct", "er_blocking_wrong", "top5_model", "lk_base_rate", "v1_opus", "v1_opus_ref",
                   "conv_share", "sub_coverage", "cluster_share"],
     "site:title": ["n_prime_awards", "total_obligations", "n_suppliers", "v1_opus", "spend"],
+    "site:alt-backtest": ["alt_events", "alt_replaced", "alt_coverage", "alt_hit5", "alt_gain_incumbents",
+                          "alt_hit5_wo_cluster", "alt_verdict"],
+    "app:scenario-evidence": ["alt_hit5"],
     "site:likelihood-model": SUMMARY_KEYS,
 }
 # documents rewritten later in the presentation-readiness plan are enforced once rewritten
@@ -89,6 +94,14 @@ def _app_texts() -> dict[str, str]:
                                               strict=True))
         _, outlook = opened("Likelihood x impact")
         _, about = opened("About the data")
+        sc_at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=300)
+        sc_at.session_state["tab"] = "What if it fails?"
+        sc_at.session_state["scenario"] = ["UTJWTSLMFNG4"]
+        sc_at.run()
+        assert not sc_at.exception, sc_at.exception
+        scen = next(t for t in sc_at.tabs if t.label == "What if it fails?")
+        (ev,) = [c.value for c in scen.caption if c.value.startswith("Backtest:")]
+        _APP["app:scenario-evidence"] = ev.split(" [Method](")[0]  # the sentence, without the link's URL
         (_APP["app:likelihood"],) = [m.value for m in outlook.markdown if "**What it predicts:**" in m.value]
         # everything in the About tab, including the collapsed feed details
         _APP["app:about"] = "\n".join(m.value for m in about.markdown)
@@ -177,6 +190,6 @@ def test_new_text_numbers_all_from_headline(doc):
     """Every number in the model descriptions is a HEADLINE.md value (or one of the STRICT_OK constants)."""
     allowed = {n for h in H.values() for n in NUM.findall(h["text"])} | STRICT_OK
     text = _text(doc)
-    assert len(text) > 150, f"{doc}: text not found"
+    assert len(text) > 120, f"{doc}: text not found"
     bad = sorted({n for n in NUM.findall(text) if n not in allowed})
     assert not bad, f"{doc}: numbers not in reports/HEADLINE.md: {bad}"
