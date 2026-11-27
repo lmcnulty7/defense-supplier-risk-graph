@@ -58,6 +58,32 @@ Check spend with `.venv/bin/python -c "from supplier_graph.agent.costs import to
 2. `make eval-offline` (cheap check), then `make eval` if the data changed materially (the golden set is regenerated from data).
 3. Commit `reports/` and the new `logs/agent_runs/eval_*.jsonl`.
 
+## Container and air-gapped deployment
+
+```bash
+make image          # docker build: verifies the cache hashes, then runs `make offline` inside (about 9 min, 1.5 GB)
+make airgap-check   # docker run --network none: server health, every tab renders, zero outbound attempts
+docker run -p 8501:8501 supplier-graph:latest     # then open http://localhost:8501
+```
+The image carries the cached public data and every derived artifact; it needs no network to build its data or to
+run. No API key is baked in: without one the agent tab says it is offline and every other tab works. To enable the
+agent where an approved model endpoint exists, pass `-e ANTHROPIC_API_KEY=... -e BUDGET_USD=...` at run time.
+CI (`.github/workflows/ci.yml`) runs lint and tests on the committed cache and repeats `make image airgap-check`
+on every push. The About tab shows the data's age and recommends a refresh past 45 days.
+
+### Loading a data update from removable media
+On a connected machine:
+1. `make pull pull-tx` (and `make feed-snapshot` for a new country-risk snapshot). Each pull writes a new
+   `data/cache/<source>/<request hash>/` directory with `request.json` and a `meta.json` recording every file's
+   SHA-256; the feed snapshot's `data/feeds/mena/latest.json` does the same.
+2. `make verify-cache`, then copy `data/cache/` and `data/feeds/` to the media.
+
+On the air-gapped side:
+3. Copy them into the repository (or the build context), then `make verify-cache`: any missing file or changed byte
+   fails before anything is built.
+4. `make offline` (or `make image airgap-check`), then `make headline test`. Numbers that move show up as a
+   `reports/HEADLINE.md` diff, and the consistency test lists every document quoting an old value.
+
 ## SAM enrichment (rate-limited)
 `make sam` enriches up to `SAM_DAILY_BUDGET` x 10 subawardee UEIs per day, largest first, never re-fetching cached UEIs.
 Then run `make stage er graph`.

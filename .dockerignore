@@ -1,0 +1,21 @@
+# secrets and local state never enter the image
+.env
+.env.*
+!.env.example
+.git
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.agents
+.claude
+# derived: rebuilt inside the image by `make offline`
+data/*.duckdb
+data/*.duckdb.wal
+data/graph
+data/raw
+site/index.html
+# not needed to run the app
+logs/agent_runs/archive
+DEEP_DIVE_PLAN.md

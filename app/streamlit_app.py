@@ -9,6 +9,7 @@ once the budget guard trips.
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import asdict
 
@@ -480,6 +481,14 @@ def per_question_usd() -> float:
         return 0.04
 
 
+STALE_DAYS = 45  # contract data older than this is due for a refresh (USAspending posts new actions continuously)
+
+
+def data_age_days(pulled_at_utc: str) -> int:
+    from datetime import UTC, datetime
+    return max((datetime.now(UTC) - datetime.fromisoformat(pulled_at_utc)).days, 0)
+
+
 def set_question(text: str) -> None:
     ss["agent_q"] = text
 
@@ -488,8 +497,13 @@ with tabs[nav.AGENT]:
     if tabs[nav.AGENT].open:
         spent, budget = costs.total_spent(), costs.budget_usd()
         left = int(max(budget - spent, 0.0) / per_question_usd())
+        has_key = bool(os.environ.get("ANTHROPIC_API_KEY"))
         st.caption("Read-only Claude agent with five tools; every fact cites the record it came from.")
-        if left > 0:
+        if not has_key:
+            left = 0
+            st.info("Offline mode: no API key is set, so asking is off. Every other tab works with no network. "
+                    "To ask questions, set ANTHROPIC_API_KEY in .env (see the README).", icon=":material/cloud_off:")
+        elif left > 0:
             st.caption(f"About {plural(left, 'question')} left in this project's API budget.")
         else:
             st.caption("The API budget is used up. To ask more, set BUDGET_USD in .env (see the README).")
@@ -546,6 +560,10 @@ with tabs[nav.ABOUT]:
     if tabs[nav.ABOUT].open:
         show(from_headline(about_md, m["row_counts"]["awards"], m["row_counts"]["subawards"],
                            len(sql("SELECT 1 FROM suppliers"))))
+        age = data_age_days(m["usaspending"]["pulled_at_utc"])
+        st.caption(f"Data age: {plural(age, 'day')} since the USAspending pull."
+                   + (f" Older than {STALE_DAYS} days: refresh recommended (see the runbook)." if age > STALE_DAYS
+                      else ""))
         line = from_headline(feed_line, SKILL_SHORT.get(SKILL, SKILL_SHORT[SKILL_UNKNOWN]), usage_short())
         if line:
             st.markdown(f"**Country risk feed.** {line}")

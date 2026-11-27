@@ -484,6 +484,70 @@
     "alts": []
   },
   {
+    "key": "alt_events",
+    "text": "386",
+    "label": "alternatives backtest: terminations (office, PSC, supplier), FY2022-FY2024",
+    "source": "alternatives_backtest.json",
+    "section": "Risk backtest",
+    "alts": []
+  },
+  {
+    "key": "alt_replaced",
+    "text": "68.4%",
+    "label": "of those, share with a new award for the same work from the same office to a different company within 12 months",
+    "source": "alternatives_backtest.json",
+    "section": "Risk backtest",
+    "alts": []
+  },
+  {
+    "key": "alt_coverage",
+    "text": "68.2%",
+    "label": "replacements that had prior awards in that service code (rankable at all)",
+    "source": "alternatives_backtest.json",
+    "section": "Risk backtest",
+    "alts": []
+  },
+  {
+    "key": "alt_hit5",
+    "text": "37.5% [28.8%, 45.1%]",
+    "label": "Hit@5, tool's alternatives ranking (office-bootstrap 95% CI)",
+    "source": "alternatives_backtest.json",
+    "section": "Risk backtest",
+    "alts": []
+  },
+  {
+    "key": "alt_hit5_baselines",
+    "text": "national leaders 9.1%, office incumbents 28.8%, random 2.0%",
+    "label": "Hit@5, baselines",
+    "source": "alternatives_backtest.json",
+    "section": "Risk backtest",
+    "alts": []
+  },
+  {
+    "key": "alt_gain_incumbents",
+    "text": "+8.7 pts [+2.7, +15.1]",
+    "label": "Hit@5 gain over office incumbents, paired (office-bootstrap 95% CI)",
+    "source": "alternatives_backtest.json",
+    "section": "Risk backtest",
+    "alts": []
+  },
+  {
+    "key": "alt_hit5_wo_cluster",
+    "text": "35.4%",
+    "label": "Hit@5, tool ranking, without the Yokosuka office",
+    "source": "alternatives_backtest.json",
+    "section": "Risk backtest",
+    "alts": []
+  },
+  {
+    "key": "alt_verdict",
+    "text": "useful",
+    "label": "verdict under the protocol's pre-registered rule",
+    "source": "alternatives_backtest.json",
+    "section": "Risk backtest",
+    "alts": []
+  },
+  {
     "key": "v1_opus",
     "text": "87/88",
     "label": "v1: Opus answerable correct",
@@ -661,7 +725,7 @@
   },
   {
     "key": "tests",
-    "text": "177 tests",
+    "text": "191 tests",
     "label": "pytest tests collected (`make test`)",
     "source": "pytest --collect-only",
     "section": "Trust and cost",

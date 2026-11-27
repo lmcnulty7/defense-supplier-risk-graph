@@ -81,6 +81,7 @@ def test_agent_answer_shows_status_reason_and_readable_trace(monkeypatch):
                         "tool_calls": [A.ToolCall(**t) for t in rec["tool_calls"]]})
     monkeypatch.setattr(A, "ask", lambda *a, **k: run)
     monkeypatch.setenv("BUDGET_USD", "1000")  # the button is disabled once the ledger reaches the guard
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-used")  # and when no key is set (offline mode)
     at = _open("Ask the agent")
     _tab(at, "Ask the agent").selectbox[0].set_value("What is the escalation risk for Japan?").run()
     next(b for b in _tab(at, "Ask the agent").button if b.label == "Ask").click().run()
@@ -108,6 +109,7 @@ def test_agent_answer_persists_with_followups_and_citation_links(monkeypatch):
     calls = []
     monkeypatch.setattr(A, "ask", lambda *a, **k: calls.append(1) or run)
     monkeypatch.setenv("BUDGET_USD", "1000")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-not-used")
     at = _open("Ask the agent")
     _tab(at, "Ask the agent").selectbox[0].set_value("What is the escalation risk for Japan?").run()
     next(b for b in _tab(at, "Ask the agent").button if b.label == "Ask").click().run()
@@ -122,3 +124,13 @@ def test_agent_answer_persists_with_followups_and_citation_links(monkeypatch):
     cite.click().run()
     assert at.session_state["tab"] == "Graph explorer" and at.session_state["supplier"] == sid
     assert any(b.label == "Back to Ask the agent" for b in _tab(at, "Graph explorer").button)
+
+
+def test_offline_mode_without_api_key(monkeypatch):
+    """No key: the agent tab says it is offline and disables Ask; nothing else depends on the key."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    at = _open("Ask the agent")
+    assert not at.exception, at.exception
+    tab = _tab(at, "Ask the agent")
+    assert any(i.value.startswith("Offline mode: no API key is set") for i in tab.info)
+    assert next(b for b in tab.button if b.label == "Ask").disabled

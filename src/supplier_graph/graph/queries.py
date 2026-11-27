@@ -391,6 +391,12 @@ def _ids(supplier_ids) -> list[str]:
     return out
 
 
+def rank_alternatives(obligations: dict[str, float], serves: set[str]) -> list[str]:
+    """The alternative-supplier ordering used by the app, the agent tool and the alternatives backtest: suppliers
+    already doing this work for the office first, then by obligations in the service codes, ties by ID."""
+    return sorted(obligations, key=lambda x: (x not in serves, -round(obligations[x], 2), x))
+
+
 def _alternatives(pscs: set, office: str, removed: set, by_psc: dict, at_office: dict, names: dict) -> dict:
     """Suppliers (not removed) with DoD prime awards in the same 4-character PSC codes, ranked by whether they
     already hold such awards from this office, then by their obligations in those codes."""
@@ -400,7 +406,7 @@ def _alternatives(pscs: set, office: str, removed: set, by_psc: dict, at_office:
             if sid not in removed:
                 obl[sid] += v
     serves = {sid for p in pscs for sid in at_office.get((office, p), ()) if sid not in removed}
-    ranked = sorted(obl, key=lambda x: (x not in serves, -round(obl[x], 2), x))
+    ranked = rank_alternatives(obl, serves)
     return {"n_alternatives": len(ranked), "n_alternatives_at_office": len(serves),
             "top_alternatives": [{"supplier_id": x, "name": names[x], "serves_office": x in serves,
                                   "obligations": m(obl[x])} for x in ranked[:3]]}

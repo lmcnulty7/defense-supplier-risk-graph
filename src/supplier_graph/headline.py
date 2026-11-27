@@ -75,6 +75,8 @@ def tests_collected() -> int:
 def build(n_tests: int | None = None) -> list[H]:
     gs, er, ho, neo = _j("graph_summary.json"), _j("er_metrics.json"), _j("er_holdout.json"), _j("neo4j_parity.json")
     bt, cmp_, gd = _j("risk_backtest.json"), _j("comparison.json")["cells"], _j("guard_eval.json")
+    alt = _j("alternatives_backtest.json")
+    am = alt["all"]["metrics"]
     jv, js, ev = _j("judge_validation.json"), _j("judge_validation_subtle.json"), _j("eval_results.json")["overall"]
     draft = _j("comparison_challenge_draft.json")["cells"]
     sc, ps = gs["scope"], bt["primary_split"]
@@ -226,6 +228,25 @@ def build(n_tests: int | None = None) -> list[H]:
           f"FY{bt['outlook']['outlook_fy']}", "risk_backtest.json", B),
         H("outlook_n", f"{bt['outlook']['n_excess_ge_2_and_obligations_ge_10m']}", "FY2026 suppliers with >= 2x the "
           "size-predicted likelihood and >= $10M at stake", "risk_backtest.json", B),
+        H("alt_events", f"{alt['all']['n_events']}", "alternatives backtest: terminations (office, PSC, supplier), "
+          "FY2022-FY2024", "alternatives_backtest.json", B),
+        H("alt_replaced", pct(alt["all"]["replaced_share"]), "of those, share with a new award for the same work from "
+          "the same office to a different company within 12 months", "alternatives_backtest.json", B),
+        H("alt_coverage", pct(alt["all"]["coverage"]), "replacements that had prior awards in that service code "
+          "(rankable at all)", "alternatives_backtest.json", B),
+        H("alt_hit5", f"{pct(am['tool_hitk']['mean'])} [{pct(am['tool_hitk']['ci'][0])}, "
+          f"{pct(am['tool_hitk']['ci'][1])}]", "Hit@5, tool's alternatives ranking (office-bootstrap 95% CI)",
+          "alternatives_backtest.json", B),
+        H("alt_hit5_baselines", f"national leaders {pct(am['national_hitk']['mean'])}, office incumbents "
+          f"{pct(am['incumbents_hitk']['mean'])}, random {pct(am['random_hitk']['mean'])}",
+          "Hit@5, baselines", "alternatives_backtest.json", B),
+        H("alt_gain_incumbents", f"{am['diff_incumbents_hitk']['mean'] * 100:+.1f} pts "
+          f"[{am['diff_incumbents_hitk']['ci'][0] * 100:+.1f}, {am['diff_incumbents_hitk']['ci'][1] * 100:+.1f}]",
+          "Hit@5 gain over office incumbents, paired (office-bootstrap 95% CI)", "alternatives_backtest.json", B),
+        H("alt_hit5_wo_cluster", pct(alt["without_cluster"]["metrics"]["tool_hitk"]["mean"]),
+          "Hit@5, tool ranking, without the Yokosuka office", "alternatives_backtest.json", B),
+        H("alt_verdict", "useful" if alt["decision"]["useful"] else "not useful",
+          "verdict under the protocol's pre-registered rule", "alternatives_backtest.json", B),
         H("v1_opus", f"{reps('golden/opus_tools')[0]['answerable_correct']}", "v1: Opus answerable correct",
           "comparison.json", A),
         H("v1_opus_ref", f"{reps('golden/opus_tools')[0]['refusals_correct']}", "v1: Opus correct refusals",

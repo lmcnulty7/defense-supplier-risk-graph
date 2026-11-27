@@ -1,0 +1,36 @@
+name: ci
+# Lint and tests on the committed cache (no network for the data, no API key), then build the app image and prove it
+# runs with networking disabled. Live-API, Neo4j and browser tests skip here (no key, no Neo4j, no Chromium).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: make verify-cache PY=python
+      - run: make offline PY=python
+      - run: ruff check .
+      - run: python -m pytest -q
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: make image
+      - run: make airgap-check

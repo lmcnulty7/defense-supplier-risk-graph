@@ -56,6 +56,14 @@ fails if they disagree.
 | `conv_share` | 87% | termination/cancellation actions FY2022-FY2025 that were terminations for convenience | `risk_backtest.json` |
 | `outlook_scored` | 5,407 | suppliers scored for FY2026 | `risk_backtest.json` |
 | `outlook_n` | 36 | FY2026 suppliers with >= 2x the size-predicted likelihood and >= $10M at stake | `risk_backtest.json` |
+| `alt_events` | 386 | alternatives backtest: terminations (office, PSC, supplier), FY2022-FY2024 | `alternatives_backtest.json` |
+| `alt_replaced` | 68.4% | of those, share with a new award for the same work from the same office to a different company within 12 months | `alternatives_backtest.json` |
+| `alt_coverage` | 68.2% | replacements that had prior awards in that service code (rankable at all) | `alternatives_backtest.json` |
+| `alt_hit5` | 37.5% [28.8%, 45.1%] | Hit@5, tool's alternatives ranking (office-bootstrap 95% CI) | `alternatives_backtest.json` |
+| `alt_hit5_baselines` | national leaders 9.1%, office incumbents 28.8%, random 2.0% | Hit@5, baselines | `alternatives_backtest.json` |
+| `alt_gain_incumbents` | +8.7 pts [+2.7, +15.1] | Hit@5 gain over office incumbents, paired (office-bootstrap 95% CI) | `alternatives_backtest.json` |
+| `alt_hit5_wo_cluster` | 35.4% | Hit@5, tool ranking, without the Yokosuka office | `alternatives_backtest.json` |
+| `alt_verdict` | useful | verdict under the protocol's pre-registered rule | `alternatives_backtest.json` |
 
 ## Entity resolution
 
@@ -114,4 +122,4 @@ fails if they disagree.
 | `judge_blatant` | 40/40 | LLM judge agreement, blatant corruptions | `judge_validation.json` |
 | `judge_subtle` | 30/30 | LLM judge agreement, subtle corruptions in real agent prose | `judge_validation_subtle.json` |
 | `spend` | $16.74 | total Anthropic API spend (cap $20, raised from $10 on 2026-11-19) | `logs/spend_ledger.jsonl` |
-| `tests` | 177 tests | pytest tests collected (`make test`) | `pytest --collect-only` |
+| `tests` | 191 tests | pytest tests collected (`make test`) | `pytest --collect-only` |

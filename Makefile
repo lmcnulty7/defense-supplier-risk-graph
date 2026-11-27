@@ -5,7 +5,7 @@ PIP ?= .venv/bin/pip
 # .pth file, which Python 3.12 then skips; PYTHONPATH makes every target independent of that file.
 export PYTHONPATH := $(CURDIR)/src
 
-.PHONY: partial-eval partial-offline offline headline feed-snapshot install pull pull-tx sam stage er data graph queries test test-all lint eval eval-offline judge-validate app neo4j-up neo4j-load clean-derived backtest challenge compare compare-offline guard-eval judge-validate-subtle site
+.PHONY: verify-cache image airgap-check alt-backtest partial-eval partial-offline offline headline feed-snapshot install pull pull-tx sam stage er data graph queries test test-all lint eval eval-offline judge-validate app neo4j-up neo4j-load clean-derived backtest challenge compare compare-offline guard-eval judge-validate-subtle site
 
 BOOTSTRAP_PY ?= python3
 
@@ -14,7 +14,7 @@ install:            ## create venv and install package + dev deps (BOOTSTRAP_PY=
 	$(PIP) install -q -e ".[dev]"
 
 offline:            ## rebuild everything from the committed cache (no network, no API key): DuckDB, graph, backtest, site
-	$(MAKE) data graph backtest site
+	$(MAKE) data graph backtest alt-backtest site
 
 pull:               ## USAspending bulk download (cached by request hash; add ARGS=--refresh to re-pull)
 	$(PY) -m supplier_graph.ingest.usaspending $(ARGS)
@@ -40,6 +40,22 @@ pull-tx:            ## USAspending contract transactions FY2022-FY2025 for the r
 
 backtest: pull-tx   ## time-split backtest of disruption likelihood + FY2026 outlook (reports/risk_backtest.md)
 	$(PY) -m supplier_graph.risk.backtest
+
+verify-cache:       ## check every cached input against the SHA-256 recorded when it was pulled
+	$(PY) -m supplier_graph.ingest.verify_cache
+
+IMAGE ?= supplier-graph:latest
+image:              ## build the app image from the committed cache (no network needed inside the build)
+	docker build -t $(IMAGE) .
+
+airgap-check:       ## run the image with --network none: health check, every tab renders, zero outbound attempts
+	-docker rm -f supplier-graph-airgap >/dev/null 2>&1
+	docker run -d --network none --name supplier-graph-airgap $(IMAGE)
+	docker exec supplier-graph-airgap python -m supplier_graph.airgap --url http://127.0.0.1:8501; \
+	  status=$$?; docker rm -f supplier-graph-airgap >/dev/null; exit $$status
+
+alt-backtest: pull-tx ## does the what-if alternatives ranking predict real replacements? (reports/alternatives_backtest.md)
+	$(PY) -m supplier_graph.risk.alternatives_backtest
 
 graph:              ## build the knowledge graph + risk features (NetworkX; Neo4j via neo4j-load)
 	$(PY) -m supplier_graph.graph.build

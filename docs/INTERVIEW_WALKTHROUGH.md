@@ -461,6 +461,23 @@ disclosed with before and after numbers."
 > three correct hard-tier answers scored as wrong trajectories. Tool-call correctness would have been 94/98 before
 > instead of 97/98. Disclose it if asked.
 
+**Q: [deep dive] How do you know the "who else does this work" list is any good?**
+
+"I backtested it against what offices actually did, with the protocol committed before any scoring code
+(`docs/alternatives_backtest_protocol.md`). An event is a termination: an office, a 4-character service code and the
+supplier whose contract was ended, FY2022 to FY2024, 386 of them. The label is a metadata rule: the office's first new
+award for the same work to a different company within 12 months. 68.4% had one. Every ranking only sees transactions
+from before the termination. My ranking, the same function the app and the agent use, put the replacement in its top
+five 37.5% [28.8%, 45.1%] of the time; the baselines were
+national leaders 9.1%, office incumbents 28.8%, random 2.0%. The paired gain over office incumbents is +8.7 pts [+2.7, +15.1], with office-bootstrap intervals because events
+in one office are correlated. Without the Yokosuka office it's 35.4%. Under the rule I wrote down first, the verdict
+is useful. Two honest limits: it's co-occurrence, not proven substitution, and only 68.2% of replacements had done that
+work before, so no history-based ranking can find the rest." (`reports/alternatives_backtest.md`, `make alt-backtest`.)
+
+> **Follow-up: Isn't beating incumbents by 8.7 points small?** "It is, and I'd say so. Most of the value is knowing
+> who already does this exact work for this office; that's the first sort key. The service-code match is what lifts it
+> above 'who this office already pays'."
+
 **Q: Confidence intervals and variance?**
 
 "Wilson intervals are in the comparison report. 87/88 is about 93.8% to 99.8%, and 13/13 is 77% to 100% because 13
