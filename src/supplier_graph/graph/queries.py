@@ -397,8 +397,17 @@ def rank_alternatives(obligations: dict[str, float], serves: set[str]) -> list[s
     return sorted(obligations, key=lambda x: (x not in serves, -round(obligations[x], 2), x))
 
 
+def corporate_family(removed: set[str], parent_of: dict[str, str | None]) -> set[str]:
+    """Suppliers in the removed suppliers' corporate family: the same rule as the alternatives backtest
+    (`alternatives_backtest.same_company`). The family is the removed UEIs plus their parent UEIs; a supplier belongs
+    to it if its own UEI or its parent UEI is in the family. `parent_of` maps candidate (and removed) UEIs to their
+    parent UEI. A company's sister registration cannot stand in for it if the parent is the reason it failed."""
+    family = set(removed) | {parent_of[s] for s in removed if parent_of.get(s)}
+    return set(removed) | {x for x, par in parent_of.items() if x in family or (par and par in family)}
+
+
 def _alternatives(pscs: set, office: str, removed: set, by_psc: dict, at_office: dict, names: dict) -> dict:
-    """Suppliers (not removed) with DoD prime awards in the same 4-character PSC codes, ranked by whether they
+    """Suppliers (outside the removed suppliers' corporate family, `removed`) with DoD prime awards in the same 4-character PSC codes, ranked by whether they
     already hold such awards from this office, then by their obligations in those codes."""
     obl: dict[str, float] = defaultdict(float)
     for p in pscs:
@@ -427,10 +436,11 @@ def _what_if_rows(offices: dict, removed: set, by_psc: dict, at_office: dict, na
 
 
 def _what_if_result(ids, names_removed, offices, rows, no_here, no_any, prime, sub, n_awards, programs, codes,
-                    top_awards, limit) -> dict:
+                    top_awards, limit, family_excluded=()) -> dict:
     summary = {"supplier_ids": ids, "names": names_removed, "n_offices": len(offices), "n_awards": n_awards,
                "prime_obligations": m(prime), "sub_amount": m(sub), "programs": programs, "program_codes": codes,
-               "n_offices_no_alternative_at_office": no_here, "n_offices_no_alternative": no_any}
+               "n_offices_no_alternative_at_office": no_here, "n_offices_no_alternative": no_any,
+               "family_excluded": sorted(family_excluded)}
     ents = ids + [a["supplier_id"] for r in rows for a in r["top_alternatives"]]
     return _result("what_if_remove", {"supplier_ids": ids, "limit": limit}, summary, rows, top_awards, ents)
 
@@ -453,6 +463,14 @@ def _psc_index(G) -> tuple[dict, dict]:
         _PSC_INDEX.clear()
         _PSC_INDEX[id(G)] = (by_psc, at_office)
     return _PSC_INDEX[id(G)]
+
+
+def _parent_via_edge(G, supplier_id: str) -> str | None:
+    """The supplier's parent UEI, read from its SUBSIDIARY_OF edge (the SQL path reads the suppliers table)."""
+    for _s, t, k in G.out_edges(nid("Supplier", supplier_id), keys=True):
+        if k == "SUBSIDIARY_OF":
+            return G.nodes[t]["parent_uei"]
+    return None
 
 
 def g_what_if_remove(supplier_ids, limit: int = 25) -> dict:
@@ -493,10 +511,12 @@ def g_what_if_remove(supplier_ids, limit: int = 25) -> dict:
     by_psc, at_office = _psc_index(G)
     names = {d["supplier_id"]: d["name"] for _n, d in G.nodes(data=True) if d.get("label") == "Supplier"}
     office_names = {c: G.nodes[nid("Office", c)]["name"] for c in offices}
-    rows, no_here, no_any = _what_if_rows(offices, removed, by_psc, at_office, names, office_names, limit)
+    cand = {x for o in offices.values() for p in o["psc"] for x in by_psc.get(p, {})} | removed
+    excluded = corporate_family(removed, {x: _parent_via_edge(G, x) for x in cand})
+    rows, no_here, no_any = _what_if_rows(offices, excluded, by_psc, at_office, names, office_names, limit)
     return _what_if_result(ids, [names[i] for i in ids], offices, rows, no_here, no_any, prime, sub, len(affected),
                            sorted({v for v in progs.values() if v}), sorted(progs),
-                           _top_ids(direct_pairs, 5) + _top_ids(indirect_pairs, 5), limit)
+                           _top_ids(direct_pairs, 5) + _top_ids(indirect_pairs, 5), limit, excluded - removed)
 
 
 # ------------------------------------------------------------------ queries: SQL path
@@ -808,17 +828,18 @@ def s_what_if_remove(con, supplier_ids, limit: int = 25) -> dict:
                          "WHERE list_contains($1, psc) AND office_code IS NOT NULL", [pscs]):
             at_office[(r["office_code"], r["psc"])].add(r["supplier_id"])
     cand = sorted({x for v in by_psc.values() for x in v} | removed)
-    names = {r["supplier_id"]: r["name"] for r in _q(
-        con, "SELECT supplier_id, name FROM suppliers WHERE list_contains($1, supplier_id)", [cand])}
+    sup = _q(con, "SELECT supplier_id, name, parent_uei FROM suppliers WHERE list_contains($1, supplier_id)", [cand])
+    names = {r["supplier_id"]: r["name"] for r in sup}
+    excluded = corporate_family(removed, {r["supplier_id"]: r["parent_uei"] for r in sup})
     office_names = {r["office_code"]: r["office_name"] for r in _q(
         con, "SELECT office_code, min(office_name) office_name FROM office_totals WHERE list_contains($1, office_code) "
              "GROUP BY 1", [sorted(offices)])} if offices else {}
-    rows, no_here, no_any = _what_if_rows(offices, removed, by_psc, at_office, names, office_names, limit)
+    rows, no_here, no_any = _what_if_rows(offices, excluded, by_psc, at_office, names, office_names, limit)
     prime = sum(r["obl_pos"] for r in d)
     sub = sum(r["amt_pos"] for r in s_rows)
     return _what_if_result(ids, [names[i] for i in ids], offices, rows, no_here, no_any, prime, sub, len(affected),
                            sorted({v for v in progs.values() if v}), sorted(progs),
-                           _top_ids(direct_pairs, 5) + _top_ids(indirect_pairs, 5), limit)
+                           _top_ids(direct_pairs, 5) + _top_ids(indirect_pairs, 5), limit, excluded - removed)
 
 
 # ------------------------------------------------------------------ registry

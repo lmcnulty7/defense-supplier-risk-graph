@@ -91,3 +91,14 @@ def test_committed_report_reproduces():
     h = load()
     assert h["alt_events"] == str(committed["all"]["n_events"])
     assert h["alt_verdict"] == ("useful" if committed["decision"]["useful"] else "not useful")
+
+
+@pytest.mark.parametrize("parent", [None, "P1"])
+def test_what_if_family_rule_matches_backtest(parent):
+    """The What-if tab's corporate-family exclusion is the backtest's same_company rule, case by case."""
+    from supplier_graph.graph.queries import corporate_family
+    ev = AB.Event("OFF", "J015", "U1", parent, pd.Timestamp("2024-01-01"))
+    cands = {"U1": parent, "P1": None, "S1": "P1", "S2": "U1", "X1": None, "X2": "P9"}
+    excluded = corporate_family({"U1"}, cands)
+    for uei, par in cands.items():
+        assert (uei in excluded) == AB.same_company(ev, uei, par), uei

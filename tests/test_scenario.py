@@ -60,7 +60,8 @@ def test_multi_removal_is_union(sample):
 
 
 def test_alternatives_follow_the_definition(sample):
-    """Alternatives: not removed, prime awards in the office's PSC codes; 'serves' = such awards from that office;
+    """Alternatives: outside the removed supplier's corporate family (its UEI or parent UEI), prime awards in the office's
+    PSC codes; 'serves' = such awards from that office;
     ranked serves-first then by obligations in those codes; counts agree with SQL."""
     from supplier_graph.graph import queries as Q
     from supplier_graph.stage import connect
@@ -68,15 +69,18 @@ def test_alternatives_follow_the_definition(sample):
     try:
         for sid in sample[:3]:
             res = Q.run("what_if_remove", {"supplier_ids": [sid], "limit": 50})
+            fam = """supplier_id NOT IN (SELECT f.supplier_id FROM suppliers f, suppliers r WHERE r.supplier_id = ?
+                     AND (f.supplier_id IN (r.supplier_id, r.parent_uei)
+                          OR f.parent_uei IN (r.supplier_id, r.parent_uei)))"""
             for r in res["rows"][:5]:
                 pscs = r["psc_codes"]
                 assert pscs and all(len(p) == 4 for p in pscs)
                 obl = dict(con.execute("""SELECT supplier_id, sum(obl_pos) FROM awards_scope
-                                          WHERE list_contains(?, psc) AND supplier_id <> ? GROUP BY 1""",
+                                          WHERE list_contains(?, psc) AND """ + fam + " GROUP BY 1",
                                        [pscs, sid]).fetchall())
                 serves = {x for (x,) in con.execute("""SELECT DISTINCT supplier_id FROM awards_scope
                                                        WHERE list_contains(?, psc) AND office_code = ?
-                                                         AND supplier_id <> ?""",
+                                                         AND """ + fam,
                                                     [pscs, r["office_code"], sid]).fetchall()}
                 assert r["n_alternatives"] == len(obl)
                 assert r["n_alternatives_at_office"] == len(serves)
@@ -108,3 +112,25 @@ def test_featured_suppliers_are_deterministic():
     a, b = SC.featured(pool), SC.featured(pool)
     assert [f["supplier_id"] for f in a] == [f["supplier_id"] for f in b]
     assert a[0]["supplier_id"] == SIKORSKY and len({f["supplier_id"] for f in a}) == 3
+
+
+def test_alternatives_exclude_the_removed_suppliers_corporate_family():
+    """Removing Sikorsky never offers a registration of its parent (Lockheed Martin) as an alternative; both paths agree
+    and report the excluded family members (same rule as the alternatives backtest)."""
+    import json
+
+    from supplier_graph.graph import queries as Q
+    from supplier_graph.stage import connect
+    con = connect(read_only=True)
+    try:
+        parent = con.execute("SELECT parent_uei FROM suppliers WHERE supplier_id = ?", [SIKORSKY]).fetchone()[0]
+        family = {r[0] for r in con.execute("SELECT supplier_id FROM suppliers WHERE parent_uei = ? OR supplier_id = ?",
+                                            [parent, parent]).fetchall()} - {SIKORSKY}
+    finally:
+        con.close()
+    g = Q.run("what_if_remove", {"supplier_ids": [SIKORSKY], "limit": 50}, backend="graph")
+    s = Q.run("what_if_remove", {"supplier_ids": [SIKORSKY], "limit": 50}, backend="sql")
+    assert json.dumps(g, sort_keys=True, default=str) == json.dumps(s, sort_keys=True, default=str)
+    offered = {a["supplier_id"] for r in g["rows"] for a in r["top_alternatives"]}
+    assert "G4KDGE4JFFK7" in g["summary"]["family_excluded"]  # LOCKHEED MARTIN CORPORATION
+    assert set(g["summary"]["family_excluded"]) <= family and not offered & family

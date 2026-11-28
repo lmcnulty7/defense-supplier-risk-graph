@@ -10,7 +10,8 @@ from supplier_graph.graph_view import money, office_short, plural
 
 SUFFIX = re.compile(r"\b(THE|INC|INCORPORATED|LLC|L\.?L\.?C|CORP|CORPORATION|CO|COMPANY|LTD|LIMITED|LP|L\.P|"
                     r"PLC|INTERNATIONAL)\b\.?,?", re.I)
-CAVEAT = ("An alternative here means a supplier doing the same type of work (same service code), not proof it could "
+CAVEAT = ("An alternative here means a supplier outside the failed supplier's corporate family doing the same type of "
+          "work (same service code), not proof it could "
           "take over.")
 FEATURED_POOL = 300  # largest suppliers by prime obligations considered for the featured cards
 ANCHOR = "UTJWTSLMFNG4"  # Sikorsky Aircraft (Stratford, CT): the demo's running example

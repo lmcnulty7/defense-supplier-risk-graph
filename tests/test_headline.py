@@ -8,6 +8,7 @@ Two checks:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 
@@ -20,6 +21,18 @@ from supplier_graph.headline import tests_collected as n_tests_collected
 pytestmark = pytest.mark.data
 
 H = {h["key"]: h for h in json.loads((REPORTS / "headline.json").read_text())}
+LEARN_MD, LEARN_HTML = "learn/LEARN.md", "learn/index.html"
+# learn/ (the private study guide) and scripts/export_public.py are not in the public repo: their checks skip there
+PRIVATE = (ROOT / LEARN_MD).exists() and (ROOT / "scripts" / "export_public.py").exists()
+private_only = pytest.mark.skipif(not PRIVATE, reason="private study guide (learn/) is not in the public repository")
+
+
+def _learn(name: str):
+    """Import learn/<name>.py (the learning guide's builder and running-example facts; not part of the package)."""
+    spec = importlib.util.spec_from_file_location(f"learn_{name}", ROOT / "learn" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 # the termination-likelihood model card
 LIKELIHOOD_KEYS = ["lk_features", "lk_split", "lk_n_train", "lk_train_pos", "bt_n", "bt_pos", "lk_base_rate", "top5_k",
@@ -66,6 +79,8 @@ DOCS = {
                           "alt_hit5_wo_cluster", "alt_verdict"],
     "app:scenario-evidence": ["alt_hit5"],
     "site:likelihood-model": SUMMARY_KEYS,
+    # the learning guide (learn/LEARN.md; toy-example boxes are skipped, see _text)
+    "learn/LEARN.md": [k for k in H if k not in ("feed_file", "feed_snapshot", "tests")],
 }
 # documents rewritten later in the presentation-readiness plan are enforced once rewritten
 PENDING: set[str] = set()
@@ -120,6 +135,8 @@ def _text(rel: str) -> str:
         assert m, f"site has no slide {rel[5:]!r}"
         return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", m.group(1))).replace("&amp;", "&").replace("&#x27;", "'")
     t = (ROOT / rel).read_text()
+    if rel == LEARN_MD:
+        t = _learn("build").strip_boxes(t)
     if rel.endswith(".html"):
         t = re.sub(r"<svg.*?</svg>", " ", t, flags=re.S)
         t = re.sub(r"<[^>]+>", " ", t)
@@ -142,6 +159,8 @@ def test_headline_file_is_current():
 
 @pytest.mark.parametrize("doc", sorted(DOCS))
 def test_document_quotes_headline_numbers(doc):
+    if doc == LEARN_MD and not PRIVATE:
+        pytest.skip("private study guide (learn/) is not in the public repository")
     text = _text(doc)
     missing = [f"{k} = {H[k]['text']!r}" for k in DOCS[doc] if H[k]["text"] not in text]
     assert not missing, f"{doc} lacks: {missing}"
@@ -158,6 +177,8 @@ FRACTIONS = {"88": ("v1_opus", "v1_haiku", "v1_haiku_guard"), "38": ("ch_opus", 
 
 @pytest.mark.parametrize("doc", SCAN)
 def test_no_stale_numbers(doc):
+    if doc == LEARN_MD and not PRIVATE:
+        pytest.skip("private study guide (learn/) is not in the public repository")
     text = _text(doc)
     bad = []
     for m in re.finditer(r"(?<![\d/.])(\d{1,2})/(88|38|16|14|13|8|44|40|30)(?![\d/])", text):
@@ -193,3 +214,88 @@ def test_new_text_numbers_all_from_headline(doc):
     assert len(text) > 120, f"{doc}: text not found"
     bad = sorted({n for n in NUM.findall(text) if n not in allowed})
     assert not bad, f"{doc}: numbers not in reports/HEADLINE.md: {bad}"
+
+
+# ---------------------------------------------------------------- the learning guide (learn/)
+
+# Numbers in the guide that are not results: thresholds and constants of the code it explains, and model versions.
+# Each is named with its source; everything else must be a headline value or a running-example fact.
+LEARN_OK = {
+    "4": "4-character service code (queries.py)", "12": "12-character UEI; 12-month window (alternatives_backtest.py)",
+    "25": "25% thresholds (graph/schema.py)", "50": "50% sole-source threshold (graph/schema.py)",
+    "24": "24 data-quality checks (reports/data_quality.md)",
+    "45": "freshness warn days (dq.py)", "120": "freshness page days (dq.py)",
+    "140": "operating-point grid size (er/holdout.py)", "686": "dropped subawards (reports/graph_summary.json)",
+    "93,000": "award and subaward rows, rounded", "5.5": "Claude model version", "1,800": "HHI convention",
+    "60": "60 to 100 questions (CLAUDE.md)", "100": "60 to 100 questions (CLAUDE.md)",
+    "1.0": "perfect ROC-AUC", "2": "small counts", "3": "small counts",
+    "0.9": "'above 0.9' summarizes er_id_pr and er_syn_pr", "10": "$10 original cap; $10M outlook cut (CLAUDE.md, "
+    "risk/backtest.py)", "20": "$20 cap (CLAUDE.md rule 4)",
+}
+
+
+def _guide_numbers_text(md: str) -> str:
+    t = _learn("build").strip_boxes(md)
+    t = t.split("## 10. Glossary", 1)[0]
+    t = re.sub(r"`[^`]*`", " ", t)                                     # code, paths and identifiers
+    t = re.sub(r"^#+ \d+(?:\.\d+)?\.?", " ", t, flags=re.M)          # heading numbers
+    t = re.sub(r"^\s*\d+\. ", " ", t, flags=re.M)                       # ordered-list markers
+    t = re.sub(r"\*\*[A-Z]\d\.\*\*", " ", t)                           # question labels R1, U2, ...
+    return re.sub(r"(?<=[A-Za-z_@-])\d[\w.,]*", " ", t)               # FY2022, J015, S0707A, Neo4j, Hit@5
+
+
+@private_only
+def test_learning_guide_html_is_current_and_offline():
+    build = _learn("build")
+    page, r = build.build()
+    assert page == (ROOT / LEARN_HTML).read_text(), "run `make learn`"
+    assert not r.inline.missing, f"terms without a glossary entry: {r.inline.missing}"
+    assert not set(r.gloss) - r.inline.used, f"glossary entries never used: {set(r.gloss) - r.inline.used}"
+    assert not r.unknown_diagrams
+    for rel in (LEARN_MD, LEARN_HTML):
+        assert "\u2014" not in (ROOT / rel).read_text(), f"{rel} has an em dash"
+    assert not re.search(r"<script[^>]+src=|<link[^>]+href=|@import|url\(\s*['\"]?https?:", page), "external resource"
+
+
+@private_only
+def test_learning_guide_sections_open_with_one_line():
+    md = (ROOT / LEARN_MD).read_text()
+    heads = re.findall(r"^(#{2,3}) (\d+(?:\.\d+)?)\.? .*\n\n(.*)$", md, flags=re.M)
+    need = [(h, n, first) for h, n, first in heads if (h == "##" and n != "10") or n.startswith("3.")]
+    missing = [n for _, n, first in need if not first.startswith("> **In one line:**")]
+    assert len(need) >= 26 and not missing, f"sections without an 'In one line' opener: {missing}"
+
+
+@private_only
+def test_learning_guide_code_paths_exist():
+    md = (ROOT / LEARN_MD).read_text()
+    paths = {p.rstrip("/") for p in re.findall(r"`([\w.][\w./-]*/[\w./-]*|Dockerfile)`", md) if "/" in p or p == "Dockerfile"}
+    paths = {p for p in paths if not p.startswith(("http", "data/cache"))}
+    missing = sorted(p for p in paths if not (ROOT / p).exists())
+    assert len(paths) > 30 and not missing, f"learn/LEARN.md names files that do not exist: {missing}"
+
+
+@private_only
+def test_learning_guide_running_example_matches_data():
+    facts = _learn("facts")
+    md = facts.normalize((ROOT / LEARN_MD).read_text())
+    missing = {k: v for k, v in facts.facts().items() if facts.normalize(v) not in md}
+    assert not missing, f"learn/LEARN.md disagrees with the data on Sikorsky: {missing}"
+
+
+@private_only
+def test_learning_guide_numbers_all_sourced():
+    """Outside toy boxes, every number in the guide is a headline value, a running-example fact or a named constant."""
+    allowed = {n for h in H.values() for n in NUM.findall(h["text"])} | STRICT_OK | set(LEARN_OK)
+    allowed |= {n for v in _learn("facts").facts().values() for n in NUM.findall(v)}
+    md = (ROOT / LEARN_MD).read_text()
+    allowed |= set(re.findall(r"^#{2,3} (\d+(?:\.\d+)?)", md, flags=re.M))  # cross-references to sections
+    text = _guide_numbers_text(md)
+    bad = sorted({n for n in NUM.findall(text) if n not in allowed})
+    assert not bad, f"learn/LEARN.md: numbers not in reports/HEADLINE.md, the facts or LEARN_OK: {bad}"
+
+
+@private_only
+def test_learning_guide_not_exported():
+    src = (ROOT / "scripts" / "export_public.py").read_text()
+    assert '"learn/"' in src, "add learn/ to EXCLUDE_PREFIXES in scripts/export_public.py"

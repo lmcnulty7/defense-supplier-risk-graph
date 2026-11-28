@@ -773,7 +773,10 @@ quotes its numbers, and that no stale fractions, AUCs, spend or ER rates appear.
 ### 4.10 What-if scenario and app navigation: `src/supplier_graph/graph/queries.py:458` (`g_what_if_remove`), `:759` (SQL), `:394` (`rank_alternatives`), `:400` (`_alternatives`); `src/supplier_graph/nav.py`; `src/supplier_graph/graph_component.py`
 Removing suppliers unions their direct and subcontracted awards, groups the supplier's own money by office, and
 collects each office's 4-character service codes. `_alternatives` ranks other suppliers with prime awards in those
-codes: first those already holding such awards from that office, then by obligations; removed suppliers never count.
+codes: first those already holding such awards from that office, then by obligations; removed suppliers and their
+corporate family (same UEI or same parent, `corporate_family`, the backtest's own rule) never count. Until
+2026-11-28 only the removed supplier was excluded, so Sikorsky's scenario offered its parent's registration (Lockheed
+Martin Corporation) at W9124P; the fix left the backtest and every eval answer unchanged.
 Both paths share that ranking and the parity tests compare them. In the app, tabs, the supplier box, the office
 dropdown and the scenario list are keyed widgets, so `nav.py` navigates by setting their keys and keeps a Back stack.
 The graph is a small inline custom component (vis-network inlined, no CDN) that sends clicked office and supplier
@@ -822,7 +825,7 @@ tool shows those two things separately, and I can tell you exactly how far to tr
 | **UEI / CAGE** | The federal unique entity ID and the older facility code. Trusted before fuzzy matching. |
 | **PSC J** | Product and Service Code category for maintenance, repair and rebuilding of equipment, the scope. |
 | **Service code** | The 4-character PSC on an award (e.g. J015, aircraft maintenance); the what-if scenario matches alternatives on it. |
-| **Alternative supplier** | A supplier with DoD awards in the same service code; "already serves the office" if it holds such awards from that office. Same type of work, not proof it could take over. |
+| **Alternative supplier** | A supplier outside the removed supplier's corporate family with DoD awards in the same service code; "already serves the office" if it holds such awards from that office. Same type of work, not proof it could take over. |
 | **HHI** | Herfindahl-Hirschman index: the sum of each supplier's squared percentage share of an office's spending, 0 to 10,000; above 1,800 is usually called highly concentrated. |
 | **Sole-source** | Not competed: extent-competed codes B, C, G and NDO. |
 | **Subaward** | A subcontract a prime reports publicly; only 3.8% of in-scope prime awards have any. |

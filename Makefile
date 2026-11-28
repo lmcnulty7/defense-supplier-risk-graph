@@ -5,7 +5,7 @@ PIP ?= .venv/bin/pip
 # .pth file, which Python 3.12 then skips; PYTHONPATH makes every target independent of that file.
 export PYTHONPATH := $(CURDIR)/src
 
-.PHONY: mcp dq verify-cache image airgap-check alt-backtest partial-eval partial-offline offline headline feed-snapshot install pull pull-tx sam stage er data graph queries test test-all lint eval eval-offline judge-validate app neo4j-up neo4j-load clean-derived backtest challenge compare compare-offline guard-eval judge-validate-subtle site
+.PHONY: learn mcp dq verify-cache image airgap-check alt-backtest partial-eval partial-offline offline headline feed-snapshot install pull pull-tx sam stage er data graph queries test test-all lint eval eval-offline judge-validate app neo4j-up neo4j-load clean-derived backtest challenge compare compare-offline guard-eval judge-validate-subtle site
 
 BOOTSTRAP_PY ?= python3
 
@@ -104,6 +104,9 @@ judge-validate-subtle: ## judge agreement on real agent prose with subtle corrup
 
 headline:           ## every headline number in one file (reports/HEADLINE.md) from the result JSONs
 	$(PY) -m supplier_graph.headline
+
+learn:              ## build the private study guide (learn/index.html) from learn/LEARN.md; open learn/index.html
+	$(PY) learn/build.py
 
 site:               ## static results site for interviews (site/index.html), from the committed reports
 	$(PY) -m supplier_graph.site
